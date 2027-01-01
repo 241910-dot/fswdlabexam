@@ -1,0 +1,19 @@
+groups:
+  - name: parallax_alerts
+    rules:
+      - alert: ParallaxReplicaDown
+        expr: count(up{job="parallax"} == 1) < 2
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Loss of API redundancy"
+          description: "Fewer than 2 Parallax API replicas are healthy for >15s. Inspect docker compose ps and replica logs; recovery requires both east and west up == 1."
+      - alert: ParallaxHighLatencyOrErrors
+        expr: histogram_quantile(0.95, sum(rate(parallax_http_seconds_bucket[1m])) by (le)) > 0.5 or (sum(rate(parallax_http_seconds_count{status=~"5.."}[1m])) / clamp_min(sum(rate(parallax_http_seconds_count[1m])), 1)) > 0.01
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Degraded user experience"
+          description: "p95 latency > 500ms or 5xx error rate > 1% over 1m. Inspect DB/Redis health and replica load; recovery when p95 <= 500ms and 5xx <= 1%."
