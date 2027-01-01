@@ -2,7 +2,7 @@ groups:
   - name: parallax_alerts
     rules:
       - alert: ParallaxReplicaDown
-        expr: count(up{job="parallax"} == 1) < 2
+        expr: (count(up{job="parallax"} == 1) or vector(0)) < 2
         for: 15s
         labels:
           severity: critical
